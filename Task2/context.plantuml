@@ -1,0 +1,98 @@
+@startuml
+
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+
+
+' Внешние сущности
+
+Person(doctor, "Doctor", "Специалист-медик", $sprite="person")
+Person(administrator, "Administrator", "Сотрудник ресепшена", $sprite="person")
+Person(bookkeeper, "Bookkeeper", "Бухгалтер", $sprite="person")
+Person(warehouse, "Warehouse keeper", "Сотрудник склада", $sprite="person")
+Person(patient, "Patient", "Пациент", $sprite="person")
+  
+' Контейнеры системы
+
+System_Boundary(medicamente, "Медикаменте") {
+    
+    Container(patient_ui, "Web Application", "Angular JS", "Веб-интерфейс для взаимодействия с Пациентом")
+    
+    Container(patient_sdk, "Mobile App", "iOS, Android", "Приложение для взаимодействия с пользователем")
+
+    Container(gtw, "API Gateway", "Java, Spring Cloud", "Маршрутизация запросов к сервисам")
+
+    Container(personal_ui, "Web Application", "Angular JS", "Веб-интерфейс Персонала")
+    
+    Container(patient_srv, "Сервис управления пациентами", "Java, Spring Boot", "Данные о пациентах, истории приемов, назначениях")
+    
+    Container(schedule_srv, "Сервис управления записями на посещение", "Java, Spring Boot", "Расписание свободных слотов, записанные пациенты")
+    
+    Container(analysis_srv, "Сервис управления результатами анализов", "Java, Spring Boot", "Хранение результатов анализов, связанные с пациентами")
+    
+    Container(lab_adp_srv, "Сервис-адаптер для лаборатории", "Java, Spring Boot", "Интеграция с лабораторией для получения результатов анализов")
+    
+    Container(payment_srv, "Сервис управления платежами", "Java, Spring Boot", "Инициализация и обработка платежей")
+
+    Container(bus, "Message Bus", "Apache Kafka", "Обмен сообщениями между компонентами системы")
+    
+    Container(ml, "ML Service", "Component", "Сбор данных, обработка и аналитика")
+
+}
+
+System_Boundary(1s, "1С Предприятие") {
+    
+    Container(1s_buh, "1С Бухгалтерия предприятия", "Software System", "Бухгалтерская система учета")
+    
+    Container(1s_warehouse, "1С Торговля и Склад", "Software System", "Складская система учета")
+
+}
+
+System_Ext(auth, "Keycloak Auth Service") {
+
+    Container_Ext(auth_ui, "Client UI", "", "Аутентификация и авторизация пользователей")
+
+}
+
+System_Ext(paym_gate, "Платежный шлюз") {
+
+}
+
+System_Ext(lab, "Laboratory") {
+
+}
+
+' Потоки данных
+
+Rel(patient, patient_ui, "", "")
+Rel(patient, patient_sdk, "", "")
+Rel(patient_ui, gtw, "", "")
+Rel(patient_sdk, gtw, "", "")
+
+Rel(doctor, personal_ui, "", "")
+Rel(administrator, personal_ui, "", "")
+Rel(personal_ui, gtw, "", "")
+
+Rel(gtw, auth, "api-call", "HTTPS")
+Rel(gtw, patient_srv, "api-call", "HTTPS")
+Rel(gtw, schedule_srv, "api-call", "HTTPS")
+Rel(gtw, analysis_srv, "api-call", "HTTPS")
+Rel(gtw, payment_srv, "api-call", "HTTPS")
+
+Rel(analysis_srv, lab_adp_srv, "api-call", "HTTPS")
+Rel(lab_adp_srv, lab, "api-call", "HTTPS")
+
+Rel(payment_srv, paym_gate, "api-call", "HTTPS")
+Rel(payment_srv, 1s_buh, "api-call", "HTTPS")
+
+Rel(bookkeeper, 1s_buh, "api-call", "HTTPS")
+Rel(warehouse, 1s_warehouse, "api-call", "HTTPS")
+
+Rel(patient_srv, bus, "publish", "Kafka")
+Rel(schedule_srv, bus, "publish", "Kafka")
+Rel(analysis_srv, bus, "publish", "Kafka")
+Rel(payment_srv, bus, "publish", "Kafka")
+Rel(ml, bus, "subscribe", "Kafka")
+
+@enduml
